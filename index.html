@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lembar V7 – pemindai dokumen</title>
-<meta name="claude:search" content="Aplikasi pemindai dokumen tanpa iklan, versi 7 yang berjalan di HP. Foto atau pilih gambar kertas, tepi halaman dideteksi otomatis dan diluruskan, lalu dicerahkan, ditajamkan dan dibersihkan dari noise. Hasilnya disimpan sebagai PDF multi-halaman atau JPG. Mirip aplikasi document scanner.">
+<title>Lembar V8 – pemindai dokumen</title>
+<meta name="claude:search" content="Aplikasi pemindai dokumen tanpa iklan, versi 8 yang berjalan di HP. Foto atau pilih gambar kertas, tepi halaman dideteksi otomatis dan diluruskan, lalu dicerahkan, ditajamkan dan dibersihkan dari noise. Hasilnya disimpan sebagai PDF multi-halaman atau JPG. Mirip aplikasi document scanner.">
 <meta name="theme-color" content="#0b2a5b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -114,7 +114,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px}
 </head>
 <body>
 <div class="app">
-<header><h1>Lembar <span class="ver">V7</span></h1><span class="sub">Pindai, rapikan, simpan jadi PDF.</span></header>
+<header><h1>Lembar <span class="ver">V8</span></h1><span class="sub">Pindai, rapikan, simpan jadi PDF.</span></header>
 
 <section class="view" id="home">
   <div class="hero-card" id="empty">
@@ -327,11 +327,29 @@ function enhance(src,s){const c0=rotate(src,s.rot),W=c0.width,H=c0.height,N=W*H,
 async function makeThumb(p,warped){const e=enhance(fit(warped,PREV),p.s),t=fit(e,360);p.thumb=t.toDataURL('image/jpeg',.8);free(e);free(t)}
 async function preview(p,src){const w=warp(src,p.q,1600),r=fit(w,PREV);free(w);return r}
 
+// ---------- auto orientation ----------
+function inkMask(c){const t=fit(c,700),w=t.width,h=t.height,g=grayOf(t);free(t);const m=blur(g,w,h,12),M=new Uint8Array(w*h);for(let i=0;i<M.length;i++)M[i]=g[i]<m[i]-14?1:0;
+  const bx=Math.round(w*.03),by=Math.round(h*.03);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x<bx||y<by||x>=w-bx||y>=h-by)M[y*w+x]=0;return{M,w,h}}
+function sharp(P){let d=0,q=0;for(let i=1;i<P.length;i++){d+=(P[i]-P[i-1])**2;q+=P[i]*P[i]}return q?d/q:0}
+function asc(M,w,h){const P=new Float32Array(h);for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++)s+=M[y*w+x];P[y]=s}
+  const mx=Math.max(...P);if(mx<3)return{a:0,n:0,m:0};const th=mx*.06;let A=0,n=0;const st=[],en=[];
+  for(let y=0;y<h;){if(P[y]<=th){y++;continue}let b=y;while(b<h&&P[b]>th)b++;const a=y;y=b;b--;if(b-a<4)continue;
+    let pk=0;for(let k=a;k<=b;k++)pk=Math.max(pk,P[k]);let ct=a,cb=b;while(P[ct]<pk*.5)ct++;while(P[cb]<pk*.5)cb--;
+    let up=0,dn=0,tot=0;for(let k=a;k<=b;k++){tot+=P[k];if(k<ct)up+=P[k];else if(k>cb)dn+=P[k]}if(tot<w*.05)continue;A+=(up-dn)/tot;n++;
+    const col=new Uint16Array(w);for(let k=a;k<=b;k++)for(let x=0;x<w;x++)col[x]+=M[k*w+x];let x0=0,x1=w-1;while(x0<w&&col[x0]<2)x0++;while(x1>0&&col[x1]<2)x1--;if(x1-x0>w*.15){st.push(x0);en.push(x1)}}
+  const sd=v=>{if(v.length<3)return 0;const m=v.reduce((a,b)=>a+b,0)/v.length;return Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)};const s1=sd(st),s2=sd(en);
+  return{a:n?A/n:0,n,m:s1+s2?(s2-s1)/(s1+s2):0}}
+const upScore=r=>r.a*2+r.m*.6;
+function autoRot(c){try{const{M,w,h}=inkMask(c);const R=new Float32Array(h),C=new Float32Array(w);let ink=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(M[y*w+x]){R[y]++;C[x]++;ink++}
+  if(ink<w*h*.004)return c.width>c.height?1:0;
+  const t=rotate(c,1),m2=inkMask(t);if(t!==c)free(t);const rh=asc(M,w,h),rv=asc(m2.M,m2.w,m2.h);
+  const qh=rh.n>=rv.n*1.5+1?1:rv.n>=rh.n*1.5+1?0:sharp(R),qv=rh.n>=rv.n*1.5+1?0:rv.n>=rh.n*1.5+1?1:sharp(C);
+  if(qh>=qv)return rh.n>=2&&upScore(rh)<0?2:0;return rv.n>=2&&upScore(rv)<0?3:1}catch(e){return 0}}
 // ---------- adding pages ----------
 async function addFiles(files){files=[...files].filter(f=>f.type.startsWith('image/')||!f.type);if(!files.length)return;
   let first=null;try{for(let i=0;i<files.length;i++){busy(files.length>1?`Memproses ${i+1} dari ${files.length}…`:'Mencari tepi halaman…');await tick();
       const p={file:files[i],s:defaults(),q:null,thumb:''},src=await loadSrc(p);p.q=detect(src)||INSETQ.map(o=>({...o}));
-      const pv=await preview(p,src);await makeThumb(p,pv);free(pv);pages.push(p);if(!first){first=p;if(files.length===1){srcC=src;continue}}free(src)}}
+      const pv=await preview(p,src);p.s.rot=autoRot(pv);await makeThumb(p,pv);free(pv);pages.push(p);if(!first){first=p;if(files.length===1){srcC=src;continue}}free(src)}}
   catch(e){toast('Gagal membuka gambar: '+e.message)}finally{busy()}
   render();if(files.length===1&&first){openCrop(first,true)}else if(files.length>1)toast(`${files.length} halaman ditambahkan. Ketuk halaman untuk merapikan.`)}
 $('#cam').onchange=e=>{addFiles(e.target.files);e.target.value=''};
@@ -369,7 +387,7 @@ addEventListener('resize',()=>{if(!$('#crop').hidden)drawCrop()});
 $('#redetect').onclick=()=>{const q=detect(srcC);if(q){quad=q;toast('Tepi halaman ditemukan.')}else toast('Tepi tidak terdeteksi. Geser titiknya secara manual.');drawCrop()};
 $('#full').onclick=()=>{quad=FULLQ.map(o=>({...o}));drawCrop()};
 $('#cropCancel').onclick=()=>{if(isNew){const i=pages.indexOf(cur);if(i>=0)pages.splice(i,1)}closeEdit()};
-$('#cropOk').onclick=async()=>{if(area(quad)<.01){toast('Area terlalu kecil.');return}cur.q=quad.map(o=>({...o}));busy('Meluruskan halaman…');await tick();try{free(prevC);prevC=await preview(cur,srcC)}finally{busy()}openAdj()};
+$('#cropOk').onclick=async()=>{if(area(quad)<.01){toast('Area terlalu kecil.');return}cur.q=quad.map(o=>({...o}));busy('Meluruskan halaman…');await tick();try{free(prevC);prevC=await preview(cur,srcC);if(!cur.manualRot)cur.s.rot=autoRot(prevC)}finally{busy()}openAdj()};
 function closeEdit(){free(srcC);srcC=null;free(prevC);prevC=null;cur=null;render();show('home')}
 
 // ---------- adjust ----------
@@ -387,7 +405,7 @@ $('#presets').onclick=e=>{const b=e.target.closest('.ps');if(!b)return;const p=P
 $('#fineBtn').onclick=e=>{const f=$('#fine');f.hidden=!f.hidden;e.currentTarget.setAttribute('aria-expanded',!f.hidden)};
 const cmpOn=e=>{e.preventDefault();cO.style.opacity=1},cmpOff=()=>{cO.style.opacity=0};
 $('#cmp').addEventListener('pointerdown',cmpOn);for(const ev of['pointerup','pointerleave','pointercancel'])$('#cmp').addEventListener(ev,cmpOff);
-$('#rot').onclick=()=>{cur.s.rot=(cur.s.rot+1)%4;redraw(true);renderPresets()};
+$('#rot').onclick=()=>{cur.manualRot=true;cur.s.rot=(cur.s.rot+1)%4;redraw(true);renderPresets()};
 $('#reset').onclick=()=>{cur.s=defaults();syncUI();redraw(true);renderPresets()};
 $('#backCrop').onclick=()=>{quad=cur.q.map(o=>({...o}));show('crop');requestAnimationFrame(drawCrop)};
 $('#camNext').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;busy('Menyimpan halaman…');await tick();try{await makeThumb(cur,prevC)}finally{busy()}free(srcC);srcC=null;free(prevC);prevC=null;cur=null;render();addFiles(f)};
@@ -421,7 +439,7 @@ function pdf(imgs){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const 
 $('#pdf').onclick=async()=>{const imgs=[];try{for(let i=0;i<pages.length;i++){busy(`Membuat PDF: halaman ${i+1} dari ${pages.length}…`);await tick();const r=await renderFull(pages[i]);imgs.push({w:r.w,h:r.h,bytes:new Uint8Array(await r.blob.arrayBuffer())})}busy('Menyimpan…');await tick();const b=pdf(imgs);busy();if(await saveFile(fname()+'.pdf',b))toast('PDF disimpan.')}catch(e){toast('Gagal membuat PDF: '+e.message)}finally{busy()}};
 $('#jpg').onclick=async()=>{try{for(let i=0;i<pages.length;i++){busy(`Membuat JPG ${i+1} dari ${pages.length}…`);await tick();const r=await renderFull(pages[i]);busy();const nm=fname()+(pages.length>1?`-${i+1}`:'')+'.jpg';if(!await saveFile(nm,r.blob))break}toast('Selesai.')}catch(e){toast('Gagal membuat JPG: '+e.message)}finally{busy()}};
 
-window.__lembar={borderMask,bgChan,detect,warp,enhance,pdf,fit,defaults};
+window.__lembar={autoRot,rotate,borderMask,bgChan,detect,warp,enhance,pdf,fit,defaults};
 render();
 }
 </script>
