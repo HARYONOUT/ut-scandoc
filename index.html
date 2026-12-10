@@ -176,7 +176,7 @@ function quadFrom(m,w,h){const c=bestComp(m,w,h);if(!c)return null;const fr=c.n/
    for(let i=0;i<n;i++)for(let k=i+2;k<i+n-1;k++){let a1=-1,j1=0,a2=-1,j2=0;for(let j=i+1;j<k;j++){const t=tri(i,j,k);if(t>a1){a1=t;j1=j}}for(let l=k+1;l<i+n;l++){const t=tri(k,l,i);if(t>a2){a2=t;j2=l}}if(a1+a2>bs){bs=a1+a2;bq=[i,j1,k,j2]}}
    H=bq.map(x=>H[x%n])}
   if(area(H)/ha<.85||area(H)/ha>1.25)return null;const mx=(H[0].x+H[1].x+H[2].x+H[3].x)/4,my=(H[0].y+H[1].y+H[2].y+H[3].y)/4;return order(H).map(p=>{const d=Math.hypot(p.x-mx,p.y-my)||1,k=.8/d;return{x:(p.x+(mx-p.x)*k)/w,y:(p.y+(my-p.y)*k)/h}})}
-function detect(src){const s=fit(src,360),w=s.width,h=s.height;let g=blur(grayOf(s),w,h,1);
+function detectOld(w,h,g){
   const t=otsu(g),m=new Uint8Array(w*h);for(let i=0;i<m.length;i++)m[i]=g[i]>t?1:0;let q=quadFrom(m,w,h);
   if(!q){const mag=new Float32Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,gx=g[i+1-w]+2*g[i+1]+g[i+1+w]-g[i-1-w]-2*g[i-1]-g[i-1+w],gy=g[i+w-1]+2*g[i+w]+g[i+w+1]-g[i-w-1]-2*g[i-w]-g[i-w+1];mag[i]=Math.hypot(gx,gy)}
     const so=Float32Array.from(mag).sort(),th=Math.max(40,so[(so.length*.88)|0]);const e=new Uint8Array(w*h);
@@ -184,7 +184,34 @@ function detect(src){const s=fit(src,360),w=s.width,h=s.height;let g=blur(grayOf
     const out=new Uint8Array(w*h),st=[];for(let x=0;x<w;x++){st.push(x,(h-1)*w+x)}for(let y=0;y<h;y++){st.push(y*w,y*w+w-1)}
     while(st.length){const p=st.pop();if(out[p]||e[p])continue;out[p]=1;const x=p%w,y=(p/w)|0;if(x>0)st.push(p-1);if(x<w-1)st.push(p+1);if(y>0)st.push(p-w);if(y<h-1)st.push(p+w)}
     for(let i=0;i<m.length;i++)m[i]=out[i]?0:1;q=quadFrom(m,w,h)}
-  free(s);return q}
+  return q}
+function detect(src){const s=fit(src,420),w=s.width,h=s.height,N=w*h,g=blur(blur(grayOf(s),w,h,1),w,h,1);free(s);
+  const gx=new Float32Array(N),gy=new Float32Array(N),mag=new Float32Array(N);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,a=g[i+1-w]+2*g[i+1]+g[i+1+w]-g[i-1-w]-2*g[i-1]-g[i-1+w],b=g[i+w-1]+2*g[i+w]+g[i+w+1]-g[i-w-1]-2*g[i-w]-g[i-w+1];gx[i]=a;gy[i]=b;mag[i]=Math.hypot(a,b)}
+  const so=Float32Array.from(mag).sort(),th=Math.max(10,so[(N*.9)|0]*.35),E=new Uint8Array(N);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,m=mag[i];if(m<=th)continue;const ax=Math.abs(gx[i]),ay=Math.abs(gy[i]);const o=ax>ay*2.414?1:ay>ax*2.414?w:(gx[i]*gy[i]>0?w+1:w-1);if(m>=mag[i-o]&&m>=mag[i+o])E[i]=1}
+  const D=Math.ceil(Math.hypot(w,h)),R=2*D+1,acc=new Float32Array(180*R),CS=[],SN=[];for(let t=0;t<180;t++){CS[t]=Math.cos(t*Math.PI/180);SN[t]=Math.sin(t*Math.PI/180)}
+  for(let i=0;i<N;i++){if(!E[i])continue;const x=i%w,y=(i/w)|0;let t0=Math.round(Math.atan2(gy[i],gx[i])*180/Math.PI);for(let d=-8;d<=8;d++){let t=((t0+d)%180+180)%180;acc[t*R+Math.round(x*CS[t]+y*SN[t])+D]++}}
+  const lines=[],minV=.1*Math.min(w,h);
+  for(let k=0;k<36;k++){let bi=0,bv=0;for(let i=0;i<acc.length;i++)if(acc[i]>bv){bv=acc[i];bi=i}if(bv<minV)break;const t=(bi/R)|0,r=bi%R-D;lines.push({t,r});
+    for(let dt=-8;dt<=8;dt++){let tt=t+dt,rr=r;if(tt<0){tt+=180;rr=-r}else if(tt>=180){tt-=180;rr=-r}for(let dr=-10;dr<=10;dr++){const ri=rr+dr+D;if(ri>=0&&ri<R)acc[tt*R+ri]=0}}}
+  lines.push({t:0,r:0,b:1},{t:0,r:w-1,b:1},{t:90,r:0,b:1},{t:90,r:h-1,b:1});
+  const Lc=lines.map(l=>({...l,c:Math.cos(l.t*Math.PI/180),s:Math.sin(l.t*Math.PI/180)}));
+  const inter=(a,b)=>{const d=a.c*b.s-a.s*b.c;if(Math.abs(d)<1e-6)return null;return{x:(a.r*b.s-b.r*a.s)/d,y:(a.c*b.r-b.c*a.r)/d}};
+  const adiff=(a,b)=>{const d=Math.abs(a-b)%180;return Math.min(d,180-d)};
+  const score=q=>{if(!q)return-1;for(const p of q)if(p.x<-.06*w||p.x>1.06*w||p.y<-.06*h||p.y>1.06*h)return-1;
+    for(let i=0;i<4;i++){if(cross(q[i],q[(i+1)%4],q[(i+2)%4])<=0)return-1}if(area(q)<.15*N)return-1;
+    let sc=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],len=dist(a,b),nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;
+      const nearB=p=>p.x<4?1:p.x>w-5?2:p.y<4?3:p.y>h-5?4:0,ba=nearB(a);if(ba&&ba===nearB(b)){sc+=.45*len;continue}
+      const n=Math.max(16,(len/4)|0);let hit=0;for(let k=0;k<n;k++){const tt=(k+.5)/n,px=a.x+(b.x-a.x)*tt,py=a.y+(b.y-a.y)*tt;
+        for(let o=-3;o<=3;o++){const x=Math.round(px+nx*o),y=Math.round(py+ny*o);if(x<1||y<1||x>=w-1||y>=h-1)continue;const j=y*w+x;if(mag[j]>th*.8&&Math.abs(gx[j]*nx+gy[j]*ny)>.8*mag[j]){hit++;break}}}
+      const sup=hit/n;if(sup<.3)return-1;sc+=sup*len}return sc+.6*Math.sqrt(area(q))};
+  const pairs=[];for(let i=0;i<Lc.length;i++)for(let j=i+1;j<Lc.length;j++){const a=Lc[i],b=Lc[j];if(adiff(a.t,b.t)>25)continue;const wr=Math.abs(a.t-b.t)>90,sep=Math.abs(a.r-(wr?-b.r:b.r));if(sep<.2*Math.min(w,h))continue;pairs.push([a,b])}
+  let best=-1,bq=null;const tryQ=q=>{const v=score(q);if(v>best){best=v;bq=q}};
+  for(let i=0;i<pairs.length;i++)for(let j=i+1;j<pairs.length;j++){const[A1,A2]=pairs[i],[B1,B2]=pairs[j],ad=adiff(A1.t,B1.t);if(ad<55)continue;
+    const c=[inter(A1,B1),inter(A1,B2),inter(A2,B2),inter(A2,B1)];if(c.some(p=>!p))continue;tryQ(order(c))}
+  const oq=detectOld(w,h,g);if(oq)tryQ(order(oq.map(p=>({x:p.x*w,y:p.y*h}))));
+  if(!bq)return null;return bq.map(p=>({x:Math.min(1,Math.max(0,p.x/w)),y:Math.min(1,Math.max(0,p.y/h))}))}
 const FULLQ=[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}];
 const INSETQ=[{x:.04,y:.04},{x:.96,y:.04},{x:.96,y:.96},{x:.04,y:.96}];
 
@@ -202,10 +229,14 @@ function warp(src,nq,max){const sw=src.width,sh=src.height,q=nq.map(p=>({x:p.x*s
 
 // ---------- enhancement ----------
 function rotate(c,r){r=((r%4)+4)%4;if(!r)return c;const o=r%2?canvas(c.height,c.width):canvas(c.width,c.height),x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(r*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
-function background(c){const W=c.width,H=c.height,sw=Math.max(8,Math.round(W/16)),sh=Math.max(8,Math.round(H/16)),s=canvas(sw,sh),sx=ctx2(s);sx.imageSmoothingQuality='high';sx.drawImage(c,0,0,sw,sh);
-  let g=grayOf(s);for(let pass=0;pass<2;pass++){const o=new Float32Array(g.length);for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let m=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=Math.min(sw-1,Math.max(0,x+dx)),yy=Math.min(sh-1,Math.max(0,y+dy));m=Math.max(m,g[yy*sw+xx])}o[y*sw+x]=m}g=o}
-  g=blur(g,sw,sh,1);const id=sx.createImageData(sw,sh);for(let i=0;i<g.length;i++){id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=g[i];id.data[i*4+3]=255}sx.putImageData(id,0,0);
-  const b=canvas(W,H),bx=ctx2(b);bx.imageSmoothingQuality='high';bx.drawImage(s,0,0,W,H);const d=bx.getImageData(0,0,W,H).data,r=new Float32Array(W*H);for(let i=0;i<r.length;i++)r[i]=d[i*4];free(s);free(b);return r}
+function background(c){const W=c.width,H=c.height,L=grayOf(c),cs=Math.max(6,Math.round(Math.min(W,H)/70)),sw=Math.ceil(W/cs),sh=Math.ceil(H/cs);
+  let g=new Float32Array(sw*sh);const hist=new Uint32Array(64);
+  for(let cy=0;cy<sh;cy++)for(let cx=0;cx<sw;cx++){hist.fill(0);let n=0;const x1=Math.min(W,cx*cs+cs),y1=Math.min(H,cy*cs+cs);
+    for(let y=cy*cs;y<y1;y++)for(let x=cx*cs;x<x1;x++){hist[Math.min(63,L[y*W+x]>>2)]++;n++}
+    let k=n*.1,b=63;while(b>0&&k>hist[b]){k-=hist[b];b--}g[cy*sw+cx]=b*4+2}
+  for(let pass=0;pass<2;pass++){const o=new Float32Array(g.length),win=[];for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){win.length=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<sw&&yy<sh)win.push(g[yy*sw+xx])}win.sort((a,b)=>a-b);o[y*sw+x]=win[Math.floor(win.length*(pass?.5:.7))]}g=o}
+  g=blur(g,sw,sh,1);const s=canvas(sw,sh),sx=ctx2(s),id=sx.createImageData(sw,sh);for(let i=0;i<g.length;i++){id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=g[i];id.data[i*4+3]=255}sx.putImageData(id,0,0);
+  const b=canvas(W,H),bx=ctx2(b);bx.imageSmoothingQuality='high';bx.drawImage(s,0,0,sw*cs,sh*cs);const d=bx.getImageData(0,0,W,H).data,r=new Float32Array(W*H);for(let i=0;i<r.length;i++)r[i]=d[i*4];free(s);free(b);return r}
 function enhance(src,s){const c0=rotate(src,s.rot),W=c0.width,H=c0.height,N=W*H,img=ctx2(c0).getImageData(0,0,W,H),d=img.data;
   const ch=[new Float32Array(N),new Float32Array(N),new Float32Array(N)];for(let i=0;i<N;i++){ch[0][i]=d[i*4];ch[1][i]=d[i*4+1];ch[2][i]=d[i*4+2]}
   const lum=()=>{const L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=.299*ch[0][i]+.587*ch[1][i]+.114*ch[2][i];return L};
