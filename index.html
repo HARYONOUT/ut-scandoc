@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lembar V9 – pemindai dokumen</title>
-<meta name="claude:search" content="Aplikasi pemindai dokumen tanpa iklan, versi 9 yang berjalan di HP dan bisa dipasang sebagai APK Android. Foto atau pilih gambar kertas, tepi halaman dideteksi otomatis dan diluruskan, lalu dicerahkan, ditajamkan dan dibersihkan dari noise. Hasilnya disimpan sebagai PDF multi-halaman atau JPG. Mirip aplikasi document scanner.">
+<title>Lembar V10 – pemindai dokumen</title>
+<meta name="claude:search" content="Aplikasi pemindai dokumen tanpa iklan, versi 10 yang berjalan di HP dan bisa dipasang sebagai APK Android. Foto atau pilih gambar kertas, tepi halaman dideteksi otomatis dan diluruskan, lalu dicerahkan, ditajamkan dan dibersihkan dari noise. Hasilnya disimpan sebagai PDF multi-halaman atau JPG. Mirip aplikasi document scanner.">
 <meta name="theme-color" content="#0b2a5b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -114,7 +114,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px}
 </head>
 <body>
 <div class="app">
-<header><h1>Lembar <span class="ver">V9</span></h1><span class="sub">Pindai, rapikan, simpan jadi PDF.</span></header>
+<header><h1>Lembar <span class="ver">V10</span></h1><span class="sub">Pindai, rapikan, simpan jadi PDF.</span></header>
 
 <section class="view" id="home">
   <div class="hero-card" id="empty">
@@ -253,14 +253,18 @@ function detect(src){const s=fit(src,420),w=s.width,h=s.height,N=w*h,g=blur(blur
   const Lc=lines.map(l=>({...l,c:Math.cos(l.t*Math.PI/180),s:Math.sin(l.t*Math.PI/180)}));
   const inter=(a,b)=>{const d=a.c*b.s-a.s*b.c;if(Math.abs(d)<1e-6)return null;return{x:(a.r*b.s-b.r*a.s)/d,y:(a.c*b.r-b.c*a.r)/d}};
   const adiff=(a,b)=>{const d=Math.abs(a-b)%180;return Math.min(d,180-d)};
+  const gAt=(x,y)=>{x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=w||y>=h?-1:g[y*w+x]};
   const score=q=>{if(!q)return-1;for(const p of q)if(p.x<-.06*w||p.x>1.06*w||p.y<-.06*h||p.y>1.06*h)return-1;
     for(let i=0;i<4;i++){if(cross(q[i],q[(i+1)%4],q[(i+2)%4])<=0)return-1}if(area(q)<.15*N)return-1;
+    const iv=[];for(let u=.15;u<.86;u+=.07)for(let v=.15;v<.86;v+=.07){const x=(q[0].x*(1-u)+q[1].x*u)*(1-v)+(q[3].x*(1-u)+q[2].x*u)*v,y=(q[0].y*(1-u)+q[1].y*u)*(1-v)+(q[3].y*(1-u)+q[2].y*u)*v,G=gAt(x,y);if(G>=0)iv.push(G)}iv.sort((a,b)=>a-b);const ref=iv[(iv.length*.85)|0]||200;
     let sc=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],len=dist(a,b),nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;
       const nearB=p=>p.x<4?1:p.x>w-5?2:p.y<4?3:p.y>h-5?4:0,ba=nearB(a);if(ba&&ba===nearB(b)){sc+=.6*len;continue}
       const n=Math.max(16,(len/4)|0);let hit=0;for(let k=0;k<n;k++){const tt=(k+.5)/n,px=a.x+(b.x-a.x)*tt,py=a.y+(b.y-a.y)*tt;
         for(let o=-3;o<=3;o++){const x=Math.round(px+nx*o),y=Math.round(py+ny*o);if(x<1||y<1||x>=w-1||y>=h-1)continue;const j=y*w+x;if(mag[j]>th*.8&&Math.abs(gx[j]*nx+gy[j]*ny)>.8*mag[j]){hit++;break}}}
       const sup=hit/n;if(sup<.3)return-1;let mi=0,mo=0,cn=0;for(let k=0;k<n;k++){const tt=(k+.5)/n,px=a.x+(b.x-a.x)*tt,py=a.y+(b.y-a.y)*tt,xi=Math.round(px+nx*7),yi=Math.round(py+ny*7),xo=Math.round(px-nx*7),yo=Math.round(py-ny*7);if(xi<0||yi<0||xi>=w||yi>=h||xo<0||yo<0||xo>=w||yo>=h)continue;mi+=g[yi*w+xi];mo+=g[yo*w+xo];cn++}
-      const ctr=cn?Math.abs(mi-mo)/cn:20;sc+=sup*len*Math.min(1,Math.max(.25,ctr/15))}return sc+Math.sqrt(area(q))};
+      const ctr=cn?Math.abs(mi-mo)/cn:20;
+      const ins=[];for(let k=0;k<n;k++){const tt=(k+.5)/n,G=gAt(a.x+(b.x-a.x)*tt+nx*9,a.y+(b.y-a.y)*tt+ny*9);if(G>=0)ins.push(G)}ins.sort((x,y)=>x-y);const rt=ins.length?ins[(ins.length*.8)|0]/ref:1,pf=rt>=.85?1:Math.max(.15,(rt-.5)/.35);
+      sc+=sup*len*Math.min(1,Math.max(.25,ctr/15))*pf}return sc+Math.sqrt(area(q))};
   const pairs=[];for(let i=0;i<Lc.length;i++)for(let j=i+1;j<Lc.length;j++){const a=Lc[i],b=Lc[j];if(adiff(a.t,b.t)>25)continue;const wr=Math.abs(a.t-b.t)>90,sep=Math.abs(a.r-(wr?-b.r:b.r));if(sep<.2*Math.min(w,h))continue;pairs.push([a,b])}
   let best=-1,bq=null;const tryQ=q=>{const v=score(q);if(v>best){best=v;bq=q}};
   for(let i=0;i<pairs.length;i++)for(let j=i+1;j<pairs.length;j++){const[A1,A2]=pairs[i],[B1,B2]=pairs[j],ad=adiff(A1.t,B1.t);if(ad<55)continue;
@@ -294,10 +298,12 @@ function bgChan(A,W,H,div=70,mr=2){const cs=Math.max(4,Math.round(Math.min(W,H)/
     for(let x=0;x<W;x++){let fx=(x+.5)/cs-.5;fx=fx<0?0:fx>sw-1?sw-1:fx;const x0=Math.min(sw-2,fx|0),tx=sw>1?fx-x0:0,a=y0*sw+x0,b2=a+(sw>1?1:0),c2=a+(sh>1?sw:0),d2=c2+(sw>1?1:0);
       const top=g[a]+(g[b2]-g[a])*tx,bot=g[c2]+(g[d2]-g[c2])*tx;r[y*W+x]=top+(bot-top)*ty}}
   return r}
-function borderMask(ch,W,H){const N=W*H,L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=.299*ch[0][i]+.587*ch[1][i]+.114*ch[2][i];
+// raw = kecerahan foto sebelum bayangan diratakan; dipakai untuk mengenali benda sangat gelap (keyboard, meja) di tepi
+function borderMask(ch,W,H,raw){const N=W*H,L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=.299*ch[0][i]+.587*ch[1][i]+.114*ch[2][i];
   const sm=[];for(let y=H>>2;y<H*3/4;y+=5)for(let x=W>>2;x<W*3/4;x+=5)sm.push(y*W+x);const ls=sm.map(i=>L[i]).sort((a,b)=>a-b),refL=ls[(ls.length*.8)|0]||200;
   const pp=sm.filter(i=>L[i]>=refL*.85),med=c=>{const v=pp.map(i=>ch[c][i]/(L[i]+1)).sort((a,b)=>a-b);return v[v.length>>1]||1},rc=[med(0),med(1),med(2)];
-  const bad=i=>{const l=L[i];if(l<refL*.55)return true;let d=0;for(let c=0;c<3;c++)d+=Math.abs(ch[c][i]/(l+1)-rc[c]);return d>.2};
+  let rawRef=200;if(raw){const rs=sm.map(i=>raw[i]).sort((a,b)=>a-b);rawRef=rs[(rs.length*.8)|0]||200}
+  const bad=i=>{const l=L[i];if(l<refL*.55)return true;if(raw&&raw[i]<rawRef*.3)return true;let d=0;for(let c=0;c<3;c++)d+=Math.abs(ch[c][i]/(l+1)-rc[c]);return d>.2};
   const bx=Math.round(W*.15),by=Math.round(H*.15),inBand=(x,y)=>x<bx||x>=W-bx||y<by||y>=H-by,m=new Uint8Array(N),st=[];
   const push=i=>{if(!m[i]&&bad(i)){m[i]=1;st.push(i)}};for(let x=0;x<W;x++){push(x);push((H-1)*W+x)}for(let y=0;y<H;y++){push(y*W);push(y*W+W-1)}
   while(st.length){const p=st.pop(),x=p%W,y=(p/W)|0;if(x>0&&inBand(x-1,y))push(p-1);if(x<W-1&&inBand(x+1,y))push(p+1);if(y>0&&inBand(x,y-1))push(p-W);if(y<H-1&&inBand(x,y+1))push(p+W)}
@@ -306,14 +312,14 @@ function borderMask(ch,W,H){const N=W*H,L=new Float32Array(N);for(let i=0;i<N;i+
 function enhance(src,s){const c0=rotate(src,s.rot),W=c0.width,H=c0.height,N=W*H,img=ctx2(c0).getImageData(0,0,W,H),d=img.data;
   const ch=[new Float32Array(N),new Float32Array(N),new Float32Array(N)];for(let i=0;i<N;i++){ch[0][i]=d[i*4];ch[1][i]=d[i*4+1];ch[2][i]=d[i*4+2]}
   const lum=()=>{const L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=.299*ch[0][i]+.587*ch[1][i]+.114*ch[2][i];return L};
-  const doc=s.filter!=='asli';
-  let bm=null;if(doc){bm=borderMask(ch,W,H);for(let c=0;c<3;c++){const A=ch[c];let bg=bgChan(A,W,H);for(let i=0;i<N;i++)A[i]*=245/Math.max(bg[i],20);bg=bgChan(A,W,H,100,2);for(let i=0;i<N;i++)A[i]*=255/(Math.max(bg[i],60)*.94)}}
-  if(s.noise>0){const th=s.noise*.4,m=ch.map(a=>blur(a,W,H,1)),L=lum();for(let i=0;i<N;i++){const ml=.299*m[0][i]+.587*m[1][i]+.114*m[2][i],df=Math.abs(L[i]-ml);if(df<th){const w=1-df/th;for(let c=0;c<3;c++)ch[c][i]+=(m[c][i]-ch[c][i])*w}}
+  const doc=s.filter!=='asli',rs=Math.max(1,Math.round(Math.min(W,H)/900));
+  let bm=null;if(doc){const raw=lum();for(let c=0;c<3;c++){const A=ch[c],bg=bgChan(A,W,H);for(let i=0;i<N;i++)A[i]*=245/Math.max(bg[i],20)}bm=borderMask(ch,W,H,raw);for(let c=0;c<3;c++){const A=ch[c],bg=bgChan(A,W,H,100,2);for(let i=0;i<N;i++)A[i]*=255/(Math.max(bg[i],60)*.94)}}
+  if(s.noise>0){const th=s.noise*.4,m=ch.map(a=>blur(a,W,H,rs)),L=lum();for(let i=0;i<N;i++){const ml=.299*m[0][i]+.587*m[1][i]+.114*m[2][i],df=Math.abs(L[i]-ml);if(df<th){const w=1-df/th;for(let c=0;c<3;c++)ch[c][i]+=(m[c][i]-ch[c][i])*w}}
     if(doc){const wc=245-s.noise*.55,L2=lum();for(let i=0;i<N;i++)if(L2[i]>wc)ch[0][i]=ch[1][i]=ch[2][i]=255}}
-  if(s.sharp>0){const a=s.sharp/45,m=ch.map(x=>blur(x,W,H,1));for(let c=0;c<3;c++)for(let i=0;i<N;i++)ch[c][i]+=a*(ch[c][i]-m[c][i])}
+  if(s.sharp>0){const a=s.sharp/45,m=ch.map(x=>blur(x,W,H,rs));for(let c=0;c<3;c++)for(let i=0;i<N;i++)ch[c][i]+=a*(ch[c][i]-m[c][i])}
   if(doc){const L=lum(),rr=Math.max(3,Math.round(Math.min(W,H)/150)),M=blur(L,W,H,rr),ink=new Uint8Array(N);
     for(let i=0;i<N;i++)if(L[i]<M[i]-10||L[i]<120)ink[i]=1;
-    const ink2=new Uint8Array(N);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(ink[i]||ink[i-1]||ink[i+1]||ink[i-W]||ink[i+W])ink2[i]=1}
+    let ink2=new Uint8Array(N);for(let k=0;k<rs;k++){const o2=new Uint8Array(N);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(ink[i]||ink[i-1]||ink[i+1]||ink[i-W]||ink[i+W])o2[i]=1}ink.set(o2);ink2=o2}
     for(let i=0;i<N;i++){if(ink2[i])continue;const l=L[i];if(l>175){ch[0][i]=ch[1][i]=ch[2][i]=255}else if(l>140){const t=(l-140)/35;for(let c=0;c<3;c++)ch[c][i]+=(255-ch[c][i])*t}}}
   const cf=(259*(s.con*2.55+255))/(255*(259-s.con*2.55)),bo=s.bri*1.6;
   if(s.filter==='hp'){const L=lum(),T=200+s.bri*1.3-s.con*.3,bw=new Uint8Array(N);for(let i=0;i<N;i++)bw[i]=L[i]<T?1:0;
@@ -342,6 +348,7 @@ function asc(M,w,h){const P=new Float32Array(h);for(let y=0;y<h;y++){let s=0;for
     const col=new Uint16Array(w);for(let k=a;k<=b;k++)for(let x=0;x<w;x++)col[x]+=M[k*w+x];let x0=0,x1=w-1;while(x0<w&&col[x0]<2)x0++;while(x1>0&&col[x1]<2)x1--;if(x1-x0>w*.15){st.push(x0);en.push(x1)}}
   const sd=v=>{if(v.length<3)return 0;const m=v.reduce((a,b)=>a+b,0)/v.length;return Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)};const s1=sd(st),s2=sd(en);
   return{a:n?A/n:0,n,m:s1+s2?(s2-s1)/(s1+s2):0}}
+async function autoRotClean(c){try{const e=await enhAsync(c,{...defaults(),rot:0}),r=autoRot(e);if(e!==c)free(e);return r}catch(err){return autoRot(c)}}
 const upScore=r=>r.a*2+r.m*.6;
 function autoRot(c){try{const{M,w,h}=inkMask(c);const R=new Float32Array(h),C=new Float32Array(w);let ink=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(M[y*w+x]){R[y]++;C[x]++;ink++}
   if(ink<w*h*.004)return c.width>c.height?1:0;
@@ -352,7 +359,7 @@ function autoRot(c){try{const{M,w,h}=inkMask(c);const R=new Float32Array(h),C=ne
 async function addFiles(files){files=[...files].filter(f=>f.type.startsWith('image/')||!f.type);if(!files.length)return;
   let first=null;try{for(let i=0;i<files.length;i++){busy(files.length>1?`Memproses ${i+1} dari ${files.length}…`:'Mencari tepi halaman…');await tick();
       const p={file:files[i],s:defaults(),q:null,thumb:''},src=await loadSrc(p);p.q=detect(src)||INSETQ.map(o=>({...o}));
-      const pv=await preview(p,src);p.s.rot=autoRot(pv);await makeThumb(p,pv);free(pv);pages.push(p);if(!first){first=p;if(files.length===1){srcC=src;continue}}free(src)}}
+      const pv=await preview(p,src);p.s.rot=await autoRotClean(pv);await makeThumb(p,pv);free(pv);pages.push(p);if(!first){first=p;if(files.length===1){srcC=src;continue}}free(src)}}
   catch(e){toast('Gagal membuka gambar: '+e.message)}finally{busy()}
   render();if(files.length===1&&first){openCrop(first,true)}else if(files.length>1)toast(`${files.length} halaman ditambahkan. Ketuk halaman untuk merapikan.`)}
 $('#cam').onchange=e=>{addFiles(e.target.files);e.target.value=''};
@@ -390,7 +397,7 @@ addEventListener('resize',()=>{if(!$('#crop').hidden)drawCrop()});
 $('#redetect').onclick=()=>{const q=detect(srcC);if(q){quad=q;toast('Tepi halaman ditemukan.')}else toast('Tepi tidak terdeteksi. Geser titiknya secara manual.');drawCrop()};
 $('#full').onclick=()=>{quad=FULLQ.map(o=>({...o}));drawCrop()};
 $('#cropCancel').onclick=()=>{if(isNew){const i=pages.indexOf(cur);if(i>=0)pages.splice(i,1)}closeEdit()};
-$('#cropOk').onclick=async()=>{if(area(quad)<.01){toast('Area terlalu kecil.');return}cur.q=quad.map(o=>({...o}));busy('Meluruskan halaman…');await tick();try{free(prevC);prevC=await preview(cur,srcC);if(!cur.manualRot)cur.s.rot=autoRot(prevC)}finally{busy()}openAdj()};
+$('#cropOk').onclick=async()=>{if(area(quad)<.01){toast('Area terlalu kecil.');return}cur.q=quad.map(o=>({...o}));busy('Meluruskan halaman…');await tick();try{free(prevC);prevC=await preview(cur,srcC);if(!cur.manualRot)cur.s.rot=await autoRotClean(prevC)}finally{busy()}openAdj()};
 function closeEdit(){free(srcC);srcC=null;free(prevC);prevC=null;cur=null;render();show('home')}
 
 // ---------- adjust ----------
@@ -487,7 +494,7 @@ function killPool(){wOK=false;for(const[id,j]of jobs){j.rej(new Error('pekerja b
 async function enhAsync(c,s){if(wOK){try{const bmp=await createImageBitmap(c),r=await job('enh',{bmp,s},[bmp]),o=canvas(r.bmp.width,r.bmp.height);o.getContext('2d').drawImage(r.bmp,0,0);r.bmp.close();return o}catch(e){console.warn('worker gagal, pakai cara biasa',e)}}
   const e=enhance(c,s);return e===c?(()=>{const o=canvas(c.width,c.height);o.getContext('2d').drawImage(c,0,0);return o})():e}
 
-window.__lembar={get workers(){return wOK?POOL.length:0},job,enhAsync,renderFull,pages,autoRot,rotate,borderMask,bgChan,detect,warp,enhance,pdf,fit,defaults};
+window.__lembar={autoRotClean,get workers(){return wOK?POOL.length:0},job,enhAsync,renderFull,pages,autoRot,rotate,borderMask,bgChan,detect,warp,enhance,pdf,fit,defaults};
 render();
 }
 </script>
