@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lembar V2 – pemindai dokumen</title>
-<meta name="claude:search" content="Aplikasi pemindai dokumen tanpa iklan, versi 2 yang berjalan di HP. Foto atau pilih gambar kertas, tepi halaman dideteksi otomatis dan diluruskan, lalu dicerahkan, ditajamkan dan dibersihkan dari noise. Hasilnya disimpan sebagai PDF multi-halaman atau JPG. Mirip aplikasi document scanner.">
+<title>Lembar V6 – pemindai dokumen</title>
+<meta name="claude:search" content="Aplikasi pemindai dokumen tanpa iklan, versi 6 yang berjalan di HP. Foto atau pilih gambar kertas, tepi halaman dideteksi otomatis dan diluruskan, lalu dicerahkan, ditajamkan dan dibersihkan dari noise. Hasilnya disimpan sebagai PDF multi-halaman atau JPG. Mirip aplikasi document scanner.">
 <meta name="theme-color" content="#16181d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -55,6 +55,25 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 .hint{color:var(--mut);font-size:14px;margin:0}
 .prev{background:light-dark(#e9e7e2,#0d0e10);border-radius:14px;display:grid;place-items:center;padding:10px;min-height:300px}
 .prev canvas{max-width:100%;max-height:56vh;box-shadow:0 2px 12px #0003;background:#fff}
+.ed{background:#15171b;color:#f1efe9;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.edtop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.edtop b{font-size:17px}
+.ghost{background:#ffffff14;border-color:#ffffff22;color:#f1efe9;min-height:40px;font-size:14px;padding:6px 12px;border-radius:999px}
+.pv{display:grid;place-items:center;min-height:300px;background:#0c0d10;border-radius:12px;padding:10px;touch-action:pan-y}
+.pv canvas{grid-area:1/1;max-width:100%;max-height:52vh;background:#fff;box-shadow:0 6px 24px #000a;transition:opacity .35s ease;border-radius:2px}
+#pcO{opacity:0}
+.presets{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px;scrollbar-width:none}
+.presets::-webkit-scrollbar{display:none}
+.ps{flex:none;width:84px;scroll-snap-align:start;background:none;border:0;padding:0;min-height:0;display:flex;flex-direction:column;gap:6px;color:#c9c7c1;font-size:13px;font-weight:600}
+.ps canvas{width:84px;height:104px;object-fit:cover;border-radius:10px;border:2px solid transparent;background:#fff;display:block;transition:transform .2s,border-color .2s}
+.ps[aria-pressed=true]{color:#fff}.ps[aria-pressed=true] canvas{border-color:var(--acc);transform:translateY(-3px);box-shadow:0 0 0 3px #ff5a4033}
+.fine{background:#ffffff0d;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:4px}
+.fine .sl{color:#e6e4de}.fine .sl output{color:#a3a7ae}
+.tools{display:flex;align-items:center;gap:4px;border-top:1px solid #ffffff1a;padding-top:10px}
+.tl{flex:1;flex-direction:column;gap:2px;background:none;border:0;color:#e6e4de;font-size:12px;min-height:56px;padding:4px}
+.tl[aria-expanded=true]{color:var(--acc)}
+.ok{flex:none;width:64px;min-height:52px;background:var(--acc);border-color:var(--acc);color:#fff;border-radius:14px}
+@media (prefers-reduced-motion:reduce){.pv canvas,.ps canvas{transition:none}}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 .chips button{flex:none;min-height:44px;border-radius:999px;padding:8px 16px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -75,7 +94,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px}
 </head>
 <body>
 <div class="app">
-<header><h1>Lembar <span class="ver">V2</span></h1><span class="sub">Pindai dokumen tanpa iklan. Semua diproses di HP-mu.</span></header>
+<header><h1>Lembar <span class="ver">V6</span></h1><span class="sub">Pindai, rapikan, simpan jadi PDF.</span></header>
 
 <section class="view" id="home">
   <div class="empty" id="empty">
@@ -115,16 +134,21 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px}
 </section>
 
 <section class="view" id="adj" hidden>
-  <h2 id="adjT">Perbaiki hasil</h2>
-  <div class="prev"><canvas id="pc"></canvas></div>
-  <div class="chips" role="group" aria-label="Filter" id="chips">
-    <button data-f="ajaib">Ajaib</button><button data-f="asli">Asli</button><button data-f="abu">Abu-abu</button><button data-f="hp">Hitam putih</button>
+  <div class="ed">
+    <div class="edtop"><b id="adjT">Halaman 1</b><button class="ghost" id="cmp" type="button"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>Tahan untuk bandingkan</button></div>
+    <div class="pv" id="pv"><canvas id="pcA"></canvas><canvas id="pcB"></canvas><canvas id="pcO"></canvas></div>
+    <div class="presets" id="presets" role="group" aria-label="Pilihan tampilan"></div>
+    <div class="fine" id="fine" hidden><div id="sliders"></div><button id="reset" class="ghost">Kembalikan ke awal</button></div>
+    <div class="tools">
+      <button class="tl" id="rot"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>Putar</span></button>
+      <button class="tl" id="backCrop"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Potong</span></button>
+      <button class="tl" id="fineBtn" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Atur</span></button>
+      <button class="tl" id="toAll"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></svg><span>Semua</span></button>
+      <button class="ok" id="adjOk" aria-label="Selesai"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></button>
+    </div>
   </div>
-  <div id="sliders"></div>
-  <div class="row"><button id="rot">Putar 90°</button><button id="reset">Atur ulang</button><button id="toAll">Pakai untuk semua</button></div>
   <label class="btn pri">Simpan &amp; foto halaman berikutnya<input type="file" id="camNext" accept="image/*" capture="environment"></label>
-  <div class="row"><button id="backCrop">Ubah potongan</button><button id="adjOk">Selesai</button></div>
-  <p class="note">Untuk banyak lembar: setelah halaman ini rapi, ketuk tombol merah di atas untuk langsung memotret lembar berikutnya. Semua lembar digabung jadi satu PDF.</p>
+  <p class="note">Geser deretan gambar di bawah foto, lalu ketuk tampilan yang paling bersih. Untuk banyak lembar, ketuk tombol merah untuk langsung memotret lembar berikutnya. Semua lembar digabung jadi satu PDF.</p>
 </section>
 </div>
 
@@ -136,7 +160,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px}
 const $=s=>document.querySelector(s);
 const MAXSRC=2600,OUT=2200,PREV=1000;
 const SL=[['bri','Kecerahan',-50,50],['con','Kontras',-50,50],['sharp','Ketajaman',0,100],['noise','Hapus noise',0,100],['edge','Bersihkan tepi',0,10]];
-const defaults=()=>({filter:'ajaib',bri:0,con:0,sharp:35,noise:35,edge:0,rot:0});
+const defaults=()=>({filter:'ajaib',preset:'ajaib',bri:0,con:0,sharp:35,noise:35,edge:0,rot:0});
 const pages=[];let cur=null,isNew=false,srcC=null,quad=null,prevC=null,lastDel=null,dl=null;
 
 // ---------- utilities ----------
@@ -233,11 +257,11 @@ function warp(src,nq,max){const sw=src.width,sh=src.height,q=nq.map(p=>({x:p.x*s
 
 // ---------- enhancement ----------
 function rotate(c,r){r=((r%4)+4)%4;if(!r)return c;const o=r%2?canvas(c.height,c.width):canvas(c.width,c.height),x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(r*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
-function bgChan(A,W,H){const cs=Math.max(6,Math.round(Math.min(W,H)/70)),sw=Math.ceil(W/cs),sh=Math.ceil(H/cs);let g=new Float32Array(sw*sh);const hist=new Uint32Array(64);
+function bgChan(A,W,H,div=70,mr=2){const cs=Math.max(4,Math.round(Math.min(W,H)/div)),sw=Math.ceil(W/cs),sh=Math.ceil(H/cs);let g=new Float32Array(sw*sh);const hist=new Uint32Array(64);
   for(let cy=0;cy<sh;cy++)for(let cx=0;cx<sw;cx++){hist.fill(0);let n=0;const x1=Math.min(W,cx*cs+cs),y1=Math.min(H,cy*cs+cs);
     for(let y=cy*cs;y<y1;y++)for(let x=cx*cs;x<x1;x++){const v=A[y*W+x];hist[v<0?0:v>255?63:(v>>2)]++;n++}
     let k=n*.1,b=63;while(b>0&&k>hist[b]){k-=hist[b];b--}g[cy*sw+cx]=b*4+2}
-  for(let pass=0;pass<2;pass++){const o=new Float32Array(g.length),win=[];for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){win.length=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<sw&&yy<sh)win.push(g[yy*sw+xx])}win.sort((a,b)=>a-b);o[y*sw+x]=win[Math.floor(win.length*(pass?.5:.7))]}g=o}
+  for(let pass=0;pass<2;pass++){const o=new Float32Array(g.length),win=[];for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){win.length=0;for(let dy=-mr;dy<=mr;dy++)for(let dx=-mr;dx<=mr;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<sw&&yy<sh)win.push(g[yy*sw+xx])}win.sort((a,b)=>a-b);o[y*sw+x]=win[Math.floor(win.length*(pass?.5:.7))]}g=o}
   g=blur(g,sw,sh,1);const r=new Float32Array(W*H);
   for(let y=0;y<H;y++){let fy=(y+.5)/cs-.5;fy=fy<0?0:fy>sh-1?sh-1:fy;const y0=Math.min(sh-2,fy|0),ty=sh>1?fy-y0:0;
     for(let x=0;x<W;x++){let fx=(x+.5)/cs-.5;fx=fx<0?0:fx>sw-1?sw-1:fx;const x0=Math.min(sw-2,fx|0),tx=sw>1?fx-x0:0,a=y0*sw+x0,b2=a+(sw>1?1:0),c2=a+(sh>1?sw:0),d2=c2+(sw>1?1:0);
@@ -256,15 +280,19 @@ function enhance(src,s){const c0=rotate(src,s.rot),W=c0.width,H=c0.height,N=W*H,
   const ch=[new Float32Array(N),new Float32Array(N),new Float32Array(N)];for(let i=0;i<N;i++){ch[0][i]=d[i*4];ch[1][i]=d[i*4+1];ch[2][i]=d[i*4+2]}
   const lum=()=>{const L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=.299*ch[0][i]+.587*ch[1][i]+.114*ch[2][i];return L};
   const doc=s.filter!=='asli';
-  let bm=null;if(doc){bm=borderMask(ch,W,H);for(let c=0;c<3;c++){const bg=bgChan(ch[c],W,H),A=ch[c];for(let i=0;i<N;i++)A[i]*=255/(Math.max(bg[i],20)*.94)}}
+  let bm=null;if(doc){bm=borderMask(ch,W,H);for(let c=0;c<3;c++){const A=ch[c];let bg=bgChan(A,W,H);for(let i=0;i<N;i++)A[i]*=245/Math.max(bg[i],20);bg=bgChan(A,W,H,100,2);for(let i=0;i<N;i++)A[i]*=255/(Math.max(bg[i],60)*.94)}}
   if(s.noise>0){const th=s.noise*.4,m=ch.map(a=>blur(a,W,H,1)),L=lum();for(let i=0;i<N;i++){const ml=.299*m[0][i]+.587*m[1][i]+.114*m[2][i],df=Math.abs(L[i]-ml);if(df<th){const w=1-df/th;for(let c=0;c<3;c++)ch[c][i]+=(m[c][i]-ch[c][i])*w}}
     if(doc){const wc=245-s.noise*.55,L2=lum();for(let i=0;i<N;i++)if(L2[i]>wc)ch[0][i]=ch[1][i]=ch[2][i]=255}}
   if(s.sharp>0){const a=s.sharp/45,m=ch.map(x=>blur(x,W,H,1));for(let c=0;c<3;c++)for(let i=0;i<N;i++)ch[c][i]+=a*(ch[c][i]-m[c][i])}
+  if(doc){const L=lum(),rr=Math.max(3,Math.round(Math.min(W,H)/150)),M=blur(L,W,H,rr),ink=new Uint8Array(N);
+    for(let i=0;i<N;i++)if(L[i]<M[i]-10||L[i]<120)ink[i]=1;
+    const ink2=new Uint8Array(N);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(ink[i]||ink[i-1]||ink[i+1]||ink[i-W]||ink[i+W])ink2[i]=1}
+    for(let i=0;i<N;i++){if(ink2[i])continue;const l=L[i];if(l>175){ch[0][i]=ch[1][i]=ch[2][i]=255}else if(l>140){const t=(l-140)/35;for(let c=0;c<3;c++)ch[c][i]+=(255-ch[c][i])*t}}}
   const cf=(259*(s.con*2.55+255))/(255*(259-s.con*2.55)),bo=s.bri*1.6;
   if(s.filter==='hp'){const L=lum(),T=200+s.bri*1.3-s.con*.3,bw=new Uint8Array(N);for(let i=0;i<N;i++)bw[i]=L[i]<T?1:0;
     for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!bw[i])continue;const n=bw[i-1]+bw[i+1]+bw[i-W]+bw[i+W]+bw[i-W-1]+bw[i-W+1]+bw[i+W-1]+bw[i+W+1];if(n<=1)bw[i]=2}
     for(let i=0;i<N;i++){const v=bw[i]===1?0:255;d[i*4]=d[i*4+1]=d[i*4+2]=v}}
-  else{const L=s.filter==='abu'?lum():null,base=s.filter==='ajaib'?1.18:s.filter==='abu'?1.12:1,sat=s.filter==='ajaib'?1.3:1;
+  else{const L=s.filter==='abu'?lum():null,base=s.filter==='ajaib'?1.18:s.filter==='abu'?1.12:s.filter==='bersih'?1.04:1,sat=s.filter==='ajaib'?1.3:1;
     for(let i=0;i<N;i++){let r=ch[0][i],g=ch[1][i],b=ch[2][i];if(L){r=g=b=L[i]}else if(sat!==1){const l=.299*r+.587*g+.114*b;r=l+(r-l)*sat;g=l+(g-l)*sat;b=l+(b-l)*sat}
       d[i*4]=((r-128)*base)*cf+128+bo;d[i*4+1]=((g-128)*base)*cf+128+bo;d[i*4+2]=((b-128)*base)*cf+128+bo}}
   if(bm)for(let i=0;i<N;i++)if(bm[i]){d[i*4]=d[i*4+1]=d[i*4+2]=255}
@@ -321,15 +349,22 @@ $('#cropOk').onclick=async()=>{if(area(quad)<.01){toast('Area terlalu kecil.');r
 function closeEdit(){free(srcC);srcC=null;free(prevC);prevC=null;cur=null;render();show('home')}
 
 // ---------- adjust ----------
-const pc=$('#pc');let pend=0;
+const PRESETS=[['asli','Asli',{filter:'asli',bri:0,con:0,sharp:0,noise:0}],['cerah','Cerahkan',{filter:'asli',bri:18,con:12,sharp:25,noise:20}],['tajam','Pertajam',{filter:'asli',bri:6,con:22,sharp:85,noise:10}],['ajaib','Ajaib',{filter:'ajaib',bri:0,con:0,sharp:35,noise:35}],['bersih','Tanpa bayangan',{filter:'bersih',bri:0,con:0,sharp:30,noise:30}],['abu','Abu-abu',{filter:'abu',bri:0,con:0,sharp:35,noise:35}],['hp','Hitam putih',{filter:'hp',bri:0,con:0,sharp:30,noise:40}]];
+const cA=$('#pcA'),cB=$('#pcB'),cO=$('#pcO');let front=cA,pend=0;cB.style.opacity=0;
 $('#sliders').innerHTML=SL.map(([k,l,a,b])=>`<label class="sl" for="s_${k}"><span>${l}</span><input type="range" id="s_${k}" min="${a}" max="${b}" step="1"><output id="o_${k}"></output></label>`).join('');
-function syncUI(){const s=cur.s;for(const b of document.querySelectorAll('#chips button'))b.setAttribute('aria-pressed',b.dataset.f===s.filter);for(const[k]of SL){$('#s_'+k).value=s[k];$('#o_'+k).textContent=s[k]+(k==='edge'?'%':'')}}
-function openAdj(){show('adj');$('#adjT').textContent=`Perbaiki halaman ${pages.indexOf(cur)+1}`;syncUI();redraw()}
-function redraw(){clearTimeout(pend);pend=setTimeout(()=>{if(!prevC||!cur)return;const e=enhance(prevC,cur.s);pc.width=e.width;pc.height=e.height;pc.getContext('2d').drawImage(e,0,0);if(e!==prevC)free(e)},40)}
+$('#presets').innerHTML=PRESETS.map(([id,l])=>`<button class="ps" data-p="${id}" aria-pressed="false"><canvas width="168" height="208"></canvas><span>${l}</span></button>`).join('');
+function syncUI(){const s=cur.s;for(const b of document.querySelectorAll('.ps'))b.setAttribute('aria-pressed',b.dataset.p===s.preset);for(const[k]of SL){$('#s_'+k).value=s[k];$('#o_'+k).textContent=s[k]+(k==='edge'?'%':'')}}
+async function renderPresets(){if(!prevC||!cur)return;const sm=fit(prevC,220);for(const b of document.querySelectorAll('.ps')){const p=PRESETS.find(x=>x[0]===b.dataset.p),e=enhance(sm,{...cur.s,...p[2]}),cv=b.querySelector('canvas'),x=cv.getContext('2d'),k=Math.max(cv.width/e.width,cv.height/e.height);x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(e,(cv.width-e.width*k)/2,(cv.height-e.height*k)/2,e.width*k,e.height*k);if(e!==sm)free(e);await new Promise(r=>setTimeout(r,0))}free(sm)}
+function openAdj(){show('adj');$('#adjT').textContent=`Halaman ${pages.indexOf(cur)+1}`;front.style.opacity=1;syncUI();redraw(true);setTimeout(renderPresets,80)}
+function redraw(now){clearTimeout(pend);pend=setTimeout(()=>{if(!prevC||!cur)return;const e=enhance(prevC,cur.s),back=front===cA?cB:cA;back.width=e.width;back.height=e.height;back.getContext('2d').drawImage(e,0,0);if(e!==prevC)free(e);back.style.opacity=1;front.style.opacity=0;front=back;
+  const o=rotate(prevC,cur.s.rot);cO.width=o.width;cO.height=o.height;cO.getContext('2d').drawImage(o,0,0);if(o!==prevC)free(o)},now?0:40)}
 for(const[k]of SL)$('#s_'+k).addEventListener('input',e=>{cur.s[k]=+e.target.value;$('#o_'+k).textContent=e.target.value+(k==='edge'?'%':'');redraw()});
-$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur.s.filter=b.dataset.f;syncUI();redraw()};
-$('#rot').onclick=()=>{cur.s.rot=(cur.s.rot+1)%4;redraw()};
-$('#reset').onclick=()=>{cur.s=defaults();syncUI();redraw()};
+$('#presets').onclick=e=>{const b=e.target.closest('.ps');if(!b)return;const p=PRESETS.find(x=>x[0]===b.dataset.p);Object.assign(cur.s,p[2],{preset:p[0]});syncUI();redraw(true);b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})};
+$('#fineBtn').onclick=e=>{const f=$('#fine');f.hidden=!f.hidden;e.currentTarget.setAttribute('aria-expanded',!f.hidden)};
+const cmpOn=e=>{e.preventDefault();cO.style.opacity=1},cmpOff=()=>{cO.style.opacity=0};
+$('#cmp').addEventListener('pointerdown',cmpOn);for(const ev of['pointerup','pointerleave','pointercancel'])$('#cmp').addEventListener(ev,cmpOff);
+$('#rot').onclick=()=>{cur.s.rot=(cur.s.rot+1)%4;redraw(true);renderPresets()};
+$('#reset').onclick=()=>{cur.s=defaults();syncUI();redraw(true);renderPresets()};
 $('#backCrop').onclick=()=>{quad=cur.q.map(o=>({...o}));show('crop');requestAnimationFrame(drawCrop)};
 $('#camNext').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;busy('Menyimpan halaman…');await tick();try{await makeThumb(cur,prevC)}finally{busy()}free(srcC);srcC=null;free(prevC);prevC=null;cur=null;render();addFiles(f)};
 $('#adjOk').onclick=async()=>{busy('Menyimpan halaman…');await tick();try{await makeThumb(cur,prevC)}finally{busy()}closeEdit()};
