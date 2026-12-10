@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lembar – pemindai dokumen</title>
-<meta name="claude:search" content="Aplikasi pemindai dokumen tanpa iklan yang berjalan di HP. Foto atau pilih gambar kertas, tepi halaman dideteksi otomatis dan diluruskan, lalu dicerahkan, ditajamkan dan dibersihkan dari noise. Hasilnya disimpan sebagai PDF multi-halaman atau JPG. Mirip aplikasi document scanner.">
+<title>Lembar V2 – pemindai dokumen</title>
+<meta name="claude:search" content="Aplikasi pemindai dokumen tanpa iklan, versi 2 yang berjalan di HP. Foto atau pilih gambar kertas, tepi halaman dideteksi otomatis dan diluruskan, lalu dicerahkan, ditajamkan dan dibersihkan dari noise. Hasilnya disimpan sebagai PDF multi-halaman atau JPG. Mirip aplikasi document scanner.">
 <meta name="theme-color" content="#16181d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,6 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system
 header{padding:18px 18px 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
 .sub{color:var(--mut);font-size:14px}
+.ver{font-size:15px;font-weight:800;background:var(--acc);color:var(--accInk);border-radius:6px;padding:2px 7px;vertical-align:middle;position:relative;top:-4px}
 h2{font-size:20px;margin:0;font-weight:800}
 .view{flex:1;display:flex;flex-direction:column;padding:0 18px 18px;gap:14px}
 .view[hidden]{display:none}
@@ -74,7 +75,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px}
 </head>
 <body>
 <div class="app">
-<header><h1>Lembar</h1><span class="sub">Pindai dokumen tanpa iklan. Semua diproses di HP-mu.</span></header>
+<header><h1>Lembar <span class="ver">V2</span></h1><span class="sub">Pindai dokumen tanpa iklan. Semua diproses di HP-mu.</span></header>
 
 <section class="view" id="home">
   <div class="empty" id="empty">
@@ -94,7 +95,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px}
     <p>Foto kertas atau pilih dari galeri. Tepi halaman dicari otomatis, diluruskan, lalu dibersihkan.</p>
   </div>
   <div class="row">
-    <label class="btn pri">Foto dokumen<input type="file" id="cam" accept="image/*" capture="environment"></label>
+    <label class="btn pri"><span id="camT">Foto dokumen</span><input type="file" id="cam" accept="image/*" capture="environment"></label>
     <label class="btn">Pilih dari galeri<input type="file" id="gal" accept="image/*" multiple></label>
   </div>
   <div class="grid" id="grid"></div>
@@ -114,14 +115,16 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px}
 </section>
 
 <section class="view" id="adj" hidden>
-  <h2>Perbaiki hasil</h2>
+  <h2 id="adjT">Perbaiki hasil</h2>
   <div class="prev"><canvas id="pc"></canvas></div>
   <div class="chips" role="group" aria-label="Filter" id="chips">
     <button data-f="ajaib">Ajaib</button><button data-f="asli">Asli</button><button data-f="abu">Abu-abu</button><button data-f="hp">Hitam putih</button>
   </div>
   <div id="sliders"></div>
   <div class="row"><button id="rot">Putar 90°</button><button id="reset">Atur ulang</button><button id="toAll">Pakai untuk semua</button></div>
-  <div class="row"><button id="backCrop">Ubah potongan</button><button class="pri" id="adjOk">Selesai</button></div>
+  <label class="btn pri">Simpan &amp; foto halaman berikutnya<input type="file" id="camNext" accept="image/*" capture="environment"></label>
+  <div class="row"><button id="backCrop">Ubah potongan</button><button id="adjOk">Selesai</button></div>
+  <p class="note">Untuk banyak lembar: setelah halaman ini rapi, ketuk tombol merah di atas untuk langsung memotret lembar berikutnya. Semua lembar digabung jadi satu PDF.</p>
 </section>
 </div>
 
@@ -283,7 +286,7 @@ $('#cam').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#gal').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 
 // ---------- home ----------
-function render(){const g=$('#grid');$('#empty').hidden=!!pages.length;$('#exp').hidden=!pages.length;g.textContent='';
+function render(){const g=$('#grid');$('#camT').textContent=pages.length?`Foto halaman ${pages.length+1}`:'Foto dokumen';$('#empty').hidden=!!pages.length;$('#exp').hidden=!pages.length;g.textContent='';
   pages.forEach((p,i)=>{const el=document.createElement('div');el.className='pg';
     const im=new Image();im.src=p.thumb;im.alt=`Halaman ${i+1}`;im.onclick=()=>openCrop(p,false);
     const m=document.createElement('div');m.className='meta';const b=document.createElement('b');b.textContent=`Hal. ${i+1}`;m.append(b);
@@ -321,13 +324,14 @@ function closeEdit(){free(srcC);srcC=null;free(prevC);prevC=null;cur=null;render
 const pc=$('#pc');let pend=0;
 $('#sliders').innerHTML=SL.map(([k,l,a,b])=>`<label class="sl" for="s_${k}"><span>${l}</span><input type="range" id="s_${k}" min="${a}" max="${b}" step="1"><output id="o_${k}"></output></label>`).join('');
 function syncUI(){const s=cur.s;for(const b of document.querySelectorAll('#chips button'))b.setAttribute('aria-pressed',b.dataset.f===s.filter);for(const[k]of SL){$('#s_'+k).value=s[k];$('#o_'+k).textContent=s[k]+(k==='edge'?'%':'')}}
-function openAdj(){show('adj');syncUI();redraw()}
+function openAdj(){show('adj');$('#adjT').textContent=`Perbaiki halaman ${pages.indexOf(cur)+1}`;syncUI();redraw()}
 function redraw(){clearTimeout(pend);pend=setTimeout(()=>{if(!prevC||!cur)return;const e=enhance(prevC,cur.s);pc.width=e.width;pc.height=e.height;pc.getContext('2d').drawImage(e,0,0);if(e!==prevC)free(e)},40)}
 for(const[k]of SL)$('#s_'+k).addEventListener('input',e=>{cur.s[k]=+e.target.value;$('#o_'+k).textContent=e.target.value+(k==='edge'?'%':'');redraw()});
 $('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur.s.filter=b.dataset.f;syncUI();redraw()};
 $('#rot').onclick=()=>{cur.s.rot=(cur.s.rot+1)%4;redraw()};
 $('#reset').onclick=()=>{cur.s=defaults();syncUI();redraw()};
 $('#backCrop').onclick=()=>{quad=cur.q.map(o=>({...o}));show('crop');requestAnimationFrame(drawCrop)};
+$('#camNext').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;busy('Menyimpan halaman…');await tick();try{await makeThumb(cur,prevC)}finally{busy()}free(srcC);srcC=null;free(prevC);prevC=null;cur=null;render();addFiles(f)};
 $('#adjOk').onclick=async()=>{busy('Menyimpan halaman…');await tick();try{await makeThumb(cur,prevC)}finally{busy()}closeEdit()};
 $('#toAll').onclick=async()=>{const s=cur.s;try{for(let i=0;i<pages.length;i++){const p=pages[i];if(p===cur)continue;busy(`Menerapkan ke halaman ${i+1}…`);await tick();p.s={...s,rot:p.s.rot};const src=await loadSrc(p),pv=await preview(p,src);await makeThumb(p,pv);free(src);free(pv)}}finally{busy()}toast('Pengaturan dipakai untuk semua halaman.')};
 
