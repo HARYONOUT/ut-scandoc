@@ -1,0 +1,8 @@
+{
+  "appId": "app.lembar.pemindai",
+  "appName": "Lembar",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b2a5b"
+  }
+}
